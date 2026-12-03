@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import type { FiringInput } from '../data/firings';
 import { attempt } from './errors';
-import { useDiscardGuard } from './useDiscardGuard';
+import { useDiscardNotice } from './useDiscardNotice';
 import { copyScheduleFrom, listFirings } from '../data/firings';
 import { nowHHMM, parseStartTime } from '../data/startTime';
 import { formatSegment, isBlankSegmentInput, parseSegmentInput, type SegmentInput } from '../data/schedule';
@@ -31,7 +31,7 @@ interface Props {
   /** Offers "Copy schedule from earlier firing" (new firings only). */
   allowCopy?: boolean;
   submitLabel: string;
-  /** Call `allowLeave` after a successful save, before navigating away, to skip the discard prompt. */
+  /** Call `allowLeave` after a successful save, before navigating away, to skip the "Edits discarded" notice. */
   onSubmit(input: FiringInput, allowLeave: () => void): void;
 }
 
@@ -48,7 +48,7 @@ export function FiringForm({ initial, allowCopy, submitLabel, onSubmit }: Props)
 
   const snapshot = JSON.stringify([date, startTime, kiln, name, unit, rows, notes]);
   const [initialSnapshot] = useState(snapshot);
-  const allowLeave = useDiscardGuard(snapshot !== initialSnapshot);
+  const allowLeave = useDiscardNotice(snapshot !== initialSnapshot);
 
   // Untouched blank rows are ignored for validation and dropped on save.
   const parsed = rows.filter((r) => !isBlankSegmentInput(r)).map(parseSegmentInput);

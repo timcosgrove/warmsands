@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { getLoadEntry, getPiece, removeLoadEntry, updateLoadEntry } from '../../src/data/pieces';
 import { useData } from '../../src/ui/DataProvider';
 import { attempt } from '../../src/ui/errors';
-import { useDiscardGuard } from '../../src/ui/useDiscardGuard';
+import { useDiscardNotice } from '../../src/ui/useDiscardNotice';
 import { colors, common } from '../../src/ui/theme';
 
 export default function LoadEntryScreen() {
@@ -18,7 +18,7 @@ export default function LoadEntryScreen() {
   const [results, setResults] = useState(entry?.results ?? '');
 
   const dirty = !!entry && (mold !== entry.mold || goal !== entry.goal || results !== entry.results);
-  const allowLeave = useDiscardGuard(dirty);
+  const allowLeave = useDiscardNotice(dirty);
 
   if (!entry) {
     return (

@@ -6,7 +6,7 @@ import type { PieceSummary } from '../../../src/data/types';
 import { useData } from '../../../src/ui/DataProvider';
 import { fireDates } from '../../../src/ui/format';
 import { attempt } from '../../../src/ui/errors';
-import { useDiscardGuard } from '../../../src/ui/useDiscardGuard';
+import { useDiscardNotice } from '../../../src/ui/useDiscardNotice';
 import { cleanList, StringListEditor } from '../../../src/ui/StringListEditor';
 import { colors, common } from '../../../src/ui/theme';
 
@@ -27,7 +27,7 @@ export default function AddPieceScreen() {
 
   const dirty =
     picked !== null || description !== '' || cleanList(glass).length > 0 || mold !== '' || goal !== '';
-  const allowLeave = useDiscardGuard(dirty);
+  const allowLeave = useDiscardNotice(dirty);
 
   const canSave = mode === 'existing' ? picked !== null : description.trim() !== '';
 
