@@ -27,7 +27,7 @@ Builds are local Xcode release builds signed with a free Apple ID. No paid devel
 ### Install
 
 1. Connect the iPhone to the Mac by USB and unlock it (tap Trust if asked).
-2. On the iPhone, enable Developer Mode: Settings > Privacy & Security > Developer Mode, then restart when prompted. The toggle usually appears only after the iPhone has been connected to Xcode once (Xcode > Window > Devices and Simulators).
+2. On the iPhone, enable Developer Mode: Settings > Privacy & Security > Developer Mode, then restart when prompted. The toggle usually appears only after the iPhone has been added as a device once: in Xcode, choose Product > Destination > Manage Devices..., which opens the Device Hub app, and add the iPhone there.
 3. Find the iPhone's identifier: `xcrun devicectl list devices` (use the Identifier column; the name may contain a curly apostrophe that's awkward to type).
 4. **The first time, run this in the Terminal app**, not in an editor or agent shell:
    `npx expo run:ios --configuration Release --device <identifier>`
