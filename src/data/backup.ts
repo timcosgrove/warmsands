@@ -1,5 +1,6 @@
 import type { Sql } from './sql';
 import type { Firing, LoadEntry, Piece, Segment, Unit } from './types';
+import { isStoredStartTime } from './startTime';
 import { getMeta, markChanged, markExported } from './meta';
 
 export interface ExportFile {
@@ -23,6 +24,7 @@ const REMIND_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 interface FiringRow {
   id: number;
   date: string;
+  start_time: string | null;
   kiln: string;
   schedule_name: string;
   schedule_unit: 'F' | 'C';
@@ -45,6 +47,7 @@ export function buildExport(sql: Sql, now: Date = new Date()): ExportFile {
     firings: sql.all<FiringRow>('SELECT * FROM firing ORDER BY id').map((r) => ({
       id: r.id,
       date: r.date,
+      startTime: r.start_time,
       kiln: r.kiln,
       schedule: {
         name: r.schedule_name,
@@ -115,9 +118,13 @@ function validate(data: unknown): ExportFile {
       return { rate: s.rate as Segment['rate'], target: s.target, holdMinutes: s.holdMinutes };
     });
     const relatedIds = arr(raw.relatedIds, `Firing ${fid} relatedIds`).map((r) => id(r, 'Related id'));
+    // Optional: files written before start times existed have no field (= null).
+    const startTime = raw.startTime ?? null;
+    if (startTime !== null && !isStoredStartTime(startTime)) fail(`Firing ${fid} has a bad start time`);
     return {
       id: fid,
       date: str(raw.date, 'Firing date'),
+      startTime,
       kiln: str(raw.kiln, 'Firing kiln'),
       schedule: { name: str(sch.name, 'Schedule name'), unit: sch.unit as Unit, segments },
       notes: str(raw.notes, 'Firing notes'),
@@ -185,9 +192,9 @@ export function importAll(sql: Sql, data: unknown): void {
     sql.run('DELETE FROM firing');
     for (const f of file.firings) {
       sql.run(
-        `INSERT INTO firing (id, date, kiln, schedule_name, schedule_unit, segments_json, notes, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [f.id, f.date, f.kiln, f.schedule.name, f.schedule.unit, JSON.stringify(f.schedule.segments), f.notes, at, at],
+        `INSERT INTO firing (id, date, start_time, kiln, schedule_name, schedule_unit, segments_json, notes, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [f.id, f.date, f.startTime, f.kiln, f.schedule.name, f.schedule.unit, JSON.stringify(f.schedule.segments), f.notes, at, at],
       );
     }
     for (const p of file.pieces) {

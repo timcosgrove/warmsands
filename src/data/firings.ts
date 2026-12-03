@@ -4,6 +4,7 @@ import { markChanged } from './meta';
 
 export interface FiringInput {
   date: string;
+  startTime: string | null;
   kiln: string;
   schedule: Schedule;
   notes: string;
@@ -12,7 +13,9 @@ export interface FiringInput {
 interface FiringRow {
   id: number;
   date: string;
+  startTime: string | null;
   kiln: string;
+  start_time: string | null;
   schedule_name: string;
   schedule_unit: Unit;
   segments_json: string;
@@ -20,7 +23,7 @@ interface FiringRow {
 }
 
 const SUMMARY_SELECT = `
-  SELECT f.id AS id, f.date AS date, f.kiln AS kiln, f.schedule_name AS scheduleName,
+  SELECT f.id AS id, f.date AS date, f.start_time AS startTime, f.kiln AS kiln, f.schedule_name AS scheduleName,
          (SELECT COUNT(*) FROM load_entry le WHERE le.firing_id = f.id) AS pieceCount
   FROM firing f`;
 
@@ -28,6 +31,7 @@ function rowToFiring(r: FiringRow): Firing {
   return {
     id: r.id,
     date: r.date,
+    startTime: r.start_time,
     kiln: r.kiln,
     schedule: {
       name: r.schedule_name,
@@ -42,10 +46,11 @@ export function createFiring(sql: Sql, input: FiringInput): number {
   return sql.transaction(() => {
     const now = new Date().toISOString();
     const { lastInsertRowId } = sql.run(
-      `INSERT INTO firing (date, kiln, schedule_name, schedule_unit, segments_json, notes, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO firing (date, start_time, kiln, schedule_name, schedule_unit, segments_json, notes, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         input.date,
+        input.startTime,
         input.kiln,
         input.schedule.name,
         input.schedule.unit,
@@ -63,10 +68,11 @@ export function createFiring(sql: Sql, input: FiringInput): number {
 export function updateFiring(sql: Sql, id: number, input: FiringInput): void {
   sql.transaction(() => {
     sql.run(
-      `UPDATE firing SET date = ?, kiln = ?, schedule_name = ?, schedule_unit = ?,
+      `UPDATE firing SET date = ?, start_time = ?, kiln = ?, schedule_name = ?, schedule_unit = ?,
          segments_json = ?, notes = ?, updated_at = ? WHERE id = ?`,
       [
         input.date,
+        input.startTime,
         input.kiln,
         input.schedule.name,
         input.schedule.unit,

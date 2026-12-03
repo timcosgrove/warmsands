@@ -23,8 +23,8 @@ function fresh(): Sql {
 }
 
 function fixture(s: Sql) {
-  const f1 = createFiring(s, { date: '2026-11-01', kiln: 'Paragon', schedule, notes: 'a' });
-  const f2 = createFiring(s, { date: '2026-11-10', kiln: 'Paragon', schedule, notes: 'b' });
+  const f1 = createFiring(s, { date: '2026-11-01', kiln: 'Paragon', schedule, notes: 'a', startTime: '09:15' });
+  const f2 = createFiring(s, { date: '2026-11-10', kiln: 'Paragon', schedule, notes: 'b', startTime: null });
   const { pieceId } = createPieceInFiring(s, f1, { description: 'Soap dish', glass: ['Bullseye 0113', 'clear'] }, { mold: 'slump', goal: 'tack', results: 'ok' });
   addPieceToFiring(s, f2, pieceId, { mold: 'slump', goal: 'full', results: 'great' });
   linkFirings(s, f1, f2);
@@ -52,7 +52,7 @@ describe('backup', () => {
     const src = fresh();
     const ids = fixture(src);
     const dst = fresh();
-    createFiring(dst, { date: '2020-01-01', kiln: 'X', schedule, notes: '' });
+    createFiring(dst, { date: '2020-01-01', kiln: 'X', schedule, notes: '', startTime: null });
     createPieceInFiring(dst, 1, { description: 'old', glass: [] }, { mold: '', goal: '', results: '' });
     importAll(dst, JSON.parse(JSON.stringify(buildExport(src))));
     expect(snapshot(dst, ids)).toEqual(snapshot(src, ids));
@@ -91,7 +91,7 @@ describe('backup', () => {
     for (const b of bad) {
       const dst = fresh();
       const dIds = fixture(dst);
-      createFiring(dst, { date: '2027-01-01', kiln: 'Z', schedule, notes: '' });
+      createFiring(dst, { date: '2027-01-01', kiln: 'Z', schedule, notes: '', startTime: null });
       const before = snapshot(dst, dIds);
       const meta = getMeta(dst);
       expect(() => importAll(dst, b)).toThrow(InvalidExportError);
@@ -142,6 +142,42 @@ describe('backup', () => {
     expect(shouldRemindExport({ lastChangedAt: day(1), lastExportedAt: day(8) }, now)).toBe(true);
     expect(shouldRemindExport({ lastChangedAt: day(1), lastExportedAt: day(6) }, now)).toBe(false);
     expect(shouldRemindExport({ lastChangedAt: day(9), lastExportedAt: day(8) }, now)).toBe(false);
+  });
+});
+
+describe('startTime in backup', () => {
+  test('round-trips through export and import', () => {
+    const src = fresh();
+    const ids = fixture(src);
+    const file = JSON.parse(JSON.stringify(buildExport(src)));
+    expect(file.version).toBe(1);
+    expect(file.firings.map((f: { startTime: string | null }) => f.startTime)).toEqual(['09:15', null]);
+    const dst = fresh();
+    importAll(dst, file);
+    expect(listFirings(dst).map((f) => f.startTime).sort()).toEqual(['09:15', null].sort());
+    expect(snapshot(dst, ids)).toEqual(snapshot(src, ids));
+  });
+
+  test('a v1 file without startTime imports as null', () => {
+    const src = fresh();
+    fixture(src);
+    const file = JSON.parse(JSON.stringify(buildExport(src)));
+    for (const f of file.firings) delete f.startTime;
+    const dst = fresh();
+    importAll(dst, file);
+    expect(listFirings(dst).every((f) => f.startTime === null)).toBe(true);
+  });
+
+  test.each(['25:00', '9:5', 'abc', 5, '9:15'])('malformed startTime %p is rejected and data unchanged', (bad) => {
+    const src = fresh();
+    fixture(src);
+    const file = JSON.parse(JSON.stringify(buildExport(src)));
+    file.firings[0].startTime = bad;
+    const dst = fresh();
+    createFiring(dst, { date: '2020-01-01', kiln: 'X', schedule, notes: '', startTime: '08:00' });
+    const before = listFirings(dst);
+    expect(() => importAll(dst, file)).toThrow(InvalidExportError);
+    expect(listFirings(dst)).toEqual(before);
   });
 });
 

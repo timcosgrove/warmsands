@@ -27,7 +27,7 @@ const sched = (name: string): Schedule => ({
 });
 let sql: Sql;
 const firing = (date: string, name = 'Full fuse') =>
-  createFiring(sql, { date, kiln: 'Skutt', schedule: sched(name), notes: '' });
+  createFiring(sql, { date, kiln: 'Skutt', schedule: sched(name), notes: '', startTime: null });
 const entry = (over = {}) => ({ mold: '', goal: '', results: '', ...over });
 
 beforeEach(() => {

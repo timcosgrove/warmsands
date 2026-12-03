@@ -31,6 +31,7 @@ const input = (over: Partial<FiringInput> = {}): FiringInput => ({
   kiln: 'Paragon',
   schedule,
   notes: 'n',
+  startTime: null,
   ...over,
 });
 
@@ -48,6 +49,7 @@ describe('firings', () => {
     expect(getFiring(sql, id)).toEqual({
       id,
       date: '2026-11-01',
+      startTime: null,
       kiln: 'Paragon',
       schedule,
       notes: 'n',
@@ -60,7 +62,7 @@ describe('firings', () => {
     const b = createFiring(sql, input({ date: '2026-11-20' }));
     let list = listFirings(sql);
     expect(list.map((f) => f.id)).toEqual([b, a]);
-    expect(list[0]).toEqual({ id: b, date: '2026-11-20', kiln: 'Paragon', scheduleName: 'Full fuse', pieceCount: 0 });
+    expect(list[0]).toEqual({ id: b, date: '2026-11-20', startTime: null, kiln: 'Paragon', scheduleName: 'Full fuse', pieceCount: 0 });
     sql.run("INSERT INTO piece (id, created_at, updated_at) VALUES (1, 'x', 'x')");
     sql.run('INSERT INTO load_entry (piece_id, firing_id) VALUES (1, ?)', [a]);
     list = listFirings(sql);
@@ -70,8 +72,26 @@ describe('firings', () => {
   test('updateFiring replaces fields', () => {
     const id = createFiring(sql, input());
     const next: Schedule = { name: 'Slump', unit: 'C', segments: [{ rate: 100, target: 650, holdMinutes: 20 }] };
-    updateFiring(sql, id, { date: '2026-12-01', kiln: 'Skutt', schedule: next, notes: 'changed' });
-    expect(getFiring(sql, id)).toEqual({ id, date: '2026-12-01', kiln: 'Skutt', schedule: next, notes: 'changed' });
+    updateFiring(sql, id, { date: '2026-12-01', kiln: 'Skutt', schedule: next, notes: 'changed', startTime: null });
+    expect(getFiring(sql, id)).toEqual({ id, date: '2026-12-01', kiln: 'Skutt', schedule: next, notes: 'changed', startTime: null });
+  });
+
+  test('startTime round-trips through create, get, update and list', () => {
+    const id = createFiring(sql, input({ startTime: '09:15' }));
+    expect(getFiring(sql, id)!.startTime).toBe('09:15');
+    expect(listFirings(sql)[0].startTime).toBe('09:15');
+    updateFiring(sql, id, input({ startTime: '21:05' }));
+    expect(getFiring(sql, id)!.startTime).toBe('21:05');
+    updateFiring(sql, id, input({ startTime: null }));
+    expect(getFiring(sql, id)!.startTime).toBeNull();
+    expect(listFirings(sql)[0].startTime).toBeNull();
+  });
+
+  test('copyScheduleFrom returns only the schedule, not the start time', () => {
+    const src = createFiring(sql, input({ startTime: '09:15' }));
+    const copy = copyScheduleFrom(sql, src);
+    expect(copy).toEqual(schedule);
+    expect(Object.keys(copy).sort()).toEqual(['name', 'segments', 'unit']);
   });
 
   test('copied schedule is independent', () => {

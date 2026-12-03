@@ -4,6 +4,7 @@ import type { FiringInput } from '../data/firings';
 import { attempt } from './errors';
 import { useDiscardGuard } from './useDiscardGuard';
 import { copyScheduleFrom, listFirings } from '../data/firings';
+import { nowHHMM, parseStartTime } from '../data/startTime';
 import { formatSegment, isBlankSegmentInput, parseSegmentInput, type SegmentInput } from '../data/schedule';
 import type { Segment, Unit } from '../data/types';
 import { useData } from './DataProvider';
@@ -37,6 +38,7 @@ interface Props {
 export function FiringForm({ initial, allowCopy, submitLabel, onSubmit }: Props) {
   const { sql } = useData();
   const [date, setDate] = useState(initial?.date ?? todayIso());
+  const [startTime, setStartTime] = useState(initial?.startTime ?? '');
   const [kiln, setKiln] = useState(initial?.kiln ?? '');
   const [name, setName] = useState(initial?.schedule.name ?? '');
   const [unit, setUnit] = useState<Unit>(initial?.schedule.unit ?? 'F');
@@ -44,20 +46,21 @@ export function FiringForm({ initial, allowCopy, submitLabel, onSubmit }: Props)
   const [notes, setNotes] = useState(initial?.notes ?? '');
   const [picking, setPicking] = useState(false);
 
-  const snapshot = JSON.stringify([date, kiln, name, unit, rows, notes]);
+  const snapshot = JSON.stringify([date, startTime, kiln, name, unit, rows, notes]);
   const [initialSnapshot] = useState(snapshot);
   const allowLeave = useDiscardGuard(snapshot !== initialSnapshot);
 
   // Untouched blank rows are ignored for validation and dropped on save.
   const parsed = rows.filter((r) => !isBlankSegmentInput(r)).map(parseSegmentInput);
   const dateOk = isRealDate(date);
-  const canSave = dateOk && parsed.every((p) => p.ok);
+  const start = parseStartTime(startTime);
+  const canSave = dateOk && start.ok && parsed.every((p) => p.ok);
   const earlier = useMemo(() => (picking ? listFirings(sql) : []), [picking, sql]);
 
   const save = () => {
-    if (!canSave) return;
+    if (!canSave || !start.ok) return;
     const segments = parsed.map((p) => (p.ok ? p.segment : null)).filter((s): s is Segment => s !== null);
-    onSubmit({ date, kiln: kiln.trim(), schedule: { name: name.trim(), unit, segments }, notes }, allowLeave);
+    onSubmit({ date, startTime: start.value, kiln: kiln.trim(), schedule: { name: name.trim(), unit, segments }, notes }, allowLeave);
   };
 
   return (
@@ -73,6 +76,23 @@ export function FiringForm({ initial, allowCopy, submitLabel, onSubmit }: Props)
             autoCorrect={false}
           />
           {!dateOk ? <Text style={common.error}>Enter a date like 2026-11-01</Text> : null}
+        </View>
+        <View>
+          <Text style={common.label}>Start time (HH:MM, optional)</Text>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <TextInput
+              style={[common.input, { flex: 1 }, !start.ok ? common.inputError : null]}
+              value={startTime}
+              onChangeText={setStartTime}
+              placeholder="e.g. 09:15"
+              keyboardType="numbers-and-punctuation"
+              autoCorrect={false}
+            />
+            <Pressable style={[common.buttonSecondary, { paddingHorizontal: 20 }]} onPress={() => setStartTime(nowHHMM())}>
+              <Text style={common.buttonSecondaryText}>Now</Text>
+            </Pressable>
+          </View>
+          {!start.ok ? <Text style={common.error}>{start.error}</Text> : null}
         </View>
         <View>
           <Text style={common.label}>Kiln</Text>

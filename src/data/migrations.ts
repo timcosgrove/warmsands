@@ -1,6 +1,6 @@
 import type { Sql } from './sql';
 
-const migrations: Array<(sql: Sql) => void> = [
+export const migrations: Array<(sql: Sql) => void> = [
   // v1: initial schema
   (sql) =>
     sql.exec(`
@@ -39,6 +39,8 @@ const migrations: Array<(sql: Sql) => void> = [
       );
       CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);
     `),
+  // v2: optional firing start time (HH:MM, a record only)
+  (sql) => sql.exec('ALTER TABLE firing ADD COLUMN start_time TEXT'),
 ];
 
 export const SCHEMA_VERSION = migrations.length;

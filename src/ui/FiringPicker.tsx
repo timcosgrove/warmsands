@@ -3,7 +3,7 @@ import type { FiringSummary } from '../data/types';
 import { common } from './theme';
 
 export function describeFiring(f: FiringSummary): string {
-  return [f.date, f.scheduleName || 'Untitled schedule', f.kiln].filter(Boolean).join(' · ');
+  return [f.startTime ? `${f.date} ${f.startTime}` : f.date, f.scheduleName || 'Untitled schedule', f.kiln].filter(Boolean).join(' · ');
 }
 
 interface Props {
