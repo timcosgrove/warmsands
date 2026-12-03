@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { deletePiece, getPiece, getPieceHistory, updatePiece } from '../../src/data/pieces';
 import { useData } from '../../src/ui/DataProvider';
 import { attempt } from '../../src/ui/errors';
+import { useDiscardGuard } from '../../src/ui/useDiscardGuard';
 import { cleanList, StringListEditor } from '../../src/ui/StringListEditor';
 import { colors, common } from '../../src/ui/theme';
 
@@ -16,6 +17,10 @@ export default function PieceScreen() {
   const [description, setDescription] = useState(piece?.description ?? '');
   const [glass, setGlass] = useState<string[]>(piece?.glass ?? []);
 
+  const dirty =
+    !!piece && (description.trim() !== piece.description || JSON.stringify(cleanList(glass)) !== JSON.stringify(piece.glass));
+  const allowLeave = useDiscardGuard(dirty);
+
   if (!piece) {
     return (
       <View style={[common.screen, common.content]}>
@@ -27,6 +32,7 @@ export default function PieceScreen() {
   const save = () => {
     if (attempt(() => updatePiece(sql, pieceId, { description: description.trim(), glass: cleanList(glass) }))) {
       changed();
+      allowLeave();
       router.back();
     }
   };
@@ -44,6 +50,7 @@ export default function PieceScreen() {
         style: 'destructive',
         onPress: () => {
           if (attempt(() => deletePiece(sql, pieceId))) {
+            allowLeave();
             router.back();
             changed();
           }

@@ -1,6 +1,6 @@
 import { FlatList, Pressable, Text, View } from 'react-native';
-import { Link, router } from 'expo-router';
-import { useMemo } from 'react';
+import { Link, router, useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { shouldRemindExport } from '../../src/data/backup';
 import { listFirings } from '../../src/data/firings';
 import { getMeta } from '../../src/data/meta';
@@ -12,7 +12,13 @@ export default function FiringsScreen() {
   const { sql, version } = useData();
   // `version` bumps after every mutation, forcing a re-query.
   const firings = useMemo(() => listFirings(sql), [sql, version]);
-  const remind = useMemo(() => shouldRemindExport(getMeta(sql), new Date()), [sql, version]);
+  const [remind, setRemind] = useState(() => shouldRemindExport(getMeta(sql), new Date()));
+  // Recompute on every focus (the 7-day window can pass without any data change) and after mutations.
+  useFocusEffect(
+    useCallback(() => {
+      setRemind(shouldRemindExport(getMeta(sql), new Date()));
+    }, [sql, version]),
+  );
 
   return (
     <View style={common.screen}>

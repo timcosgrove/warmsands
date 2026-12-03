@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { getLoadEntry, getPiece, removeLoadEntry, updateLoadEntry } from '../../src/data/pieces';
 import { useData } from '../../src/ui/DataProvider';
 import { attempt } from '../../src/ui/errors';
+import { useDiscardGuard } from '../../src/ui/useDiscardGuard';
 import { colors, common } from '../../src/ui/theme';
 
 export default function LoadEntryScreen() {
@@ -16,6 +17,9 @@ export default function LoadEntryScreen() {
   const [goal, setGoal] = useState(entry?.goal ?? '');
   const [results, setResults] = useState(entry?.results ?? '');
 
+  const dirty = !!entry && (mold !== entry.mold || goal !== entry.goal || results !== entry.results);
+  const allowLeave = useDiscardGuard(dirty);
+
   if (!entry) {
     return (
       <View style={[common.screen, common.content]}>
@@ -27,6 +31,7 @@ export default function LoadEntryScreen() {
   const save = () => {
     if (attempt(() => updateLoadEntry(sql, entryId, { mold: mold.trim(), goal, results }))) {
       changed();
+      allowLeave();
       router.back();
     }
   };
@@ -39,6 +44,7 @@ export default function LoadEntryScreen() {
         style: 'destructive',
         onPress: () => {
           if (attempt(() => removeLoadEntry(sql, entryId))) {
+            allowLeave();
             router.back();
             changed();
           }

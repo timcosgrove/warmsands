@@ -13,6 +13,7 @@ import { listLoadEntriesForFiring } from '../../../src/data/pieces';
 import { formatHold } from '../../../src/data/schedule';
 import type { Segment } from '../../../src/data/types';
 import { useData } from '../../../src/ui/DataProvider';
+import { attempt } from '../../../src/ui/errors';
 import { describeFiring, FiringPicker } from '../../../src/ui/FiringPicker';
 import { colors, common } from '../../../src/ui/theme';
 
@@ -61,8 +62,8 @@ export default function FiringScreen() {
         text: 'Delete',
         style: 'destructive',
         onPress: () => {
-          deleteFiring(sql, firingId);
-          router.replace('/');
+          if (!attempt(() => deleteFiring(sql, firingId))) return;
+          router.back();
           changed();
         },
       },
@@ -119,8 +120,7 @@ export default function FiringScreen() {
             hitSlop={10}
             accessibilityLabel="Unlink firing"
             onPress={() => {
-              unlinkFirings(sql, firingId, r.id);
-              changed();
+              if (attempt(() => unlinkFirings(sql, firingId, r.id))) changed();
             }}
           >
             <Text style={{ color: colors.danger, fontSize: 15 }}>Remove</Text>
@@ -144,7 +144,7 @@ export default function FiringScreen() {
         firings={candidates}
         onClose={() => setPicking(false)}
         onPick={(f) => {
-          linkFirings(sql, firingId, f.id);
+          if (!attempt(() => linkFirings(sql, firingId, f.id))) return;
           changed();
           setPicking(false);
         }}

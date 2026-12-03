@@ -6,6 +6,7 @@ import type { PieceSummary } from '../../../src/data/types';
 import { useData } from '../../../src/ui/DataProvider';
 import { fireDates } from '../../../src/ui/format';
 import { attempt } from '../../../src/ui/errors';
+import { useDiscardGuard } from '../../../src/ui/useDiscardGuard';
 import { cleanList, StringListEditor } from '../../../src/ui/StringListEditor';
 import { colors, common } from '../../../src/ui/theme';
 
@@ -24,6 +25,10 @@ export default function AddPieceScreen() {
 
   const pieces = useMemo(() => listPiecesForPicker(sql, firingId), [sql, firingId, version]);
 
+  const dirty =
+    picked !== null || description !== '' || cleanList(glass).length > 0 || mold !== '' || goal !== '';
+  const allowLeave = useDiscardGuard(dirty);
+
   const canSave = mode === 'existing' ? picked !== null : description.trim() !== '';
 
   const save = () => {
@@ -35,6 +40,7 @@ export default function AddPieceScreen() {
     });
     if (ok) {
       changed();
+      allowLeave();
       router.back();
     }
   };

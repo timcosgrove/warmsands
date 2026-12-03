@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import type { FiringInput } from '../data/firings';
+import { attempt } from './errors';
+import { useDiscardGuard } from './useDiscardGuard';
 import { copyScheduleFrom, listFirings } from '../data/firings';
-import { formatSegment, parseSegmentInput, type SegmentInput } from '../data/schedule';
+import { formatSegment, isBlankSegmentInput, parseSegmentInput, type SegmentInput } from '../data/schedule';
 import type { Segment, Unit } from '../data/types';
 import { useData } from './DataProvider';
 import { FiringPicker } from './FiringPicker';
@@ -28,7 +30,8 @@ interface Props {
   /** Offers "Copy schedule from earlier firing" (new firings only). */
   allowCopy?: boolean;
   submitLabel: string;
-  onSubmit(input: FiringInput): void;
+  /** Call `allowLeave` after a successful save, before navigating away, to skip the discard prompt. */
+  onSubmit(input: FiringInput, allowLeave: () => void): void;
 }
 
 export function FiringForm({ initial, allowCopy, submitLabel, onSubmit }: Props) {
@@ -41,7 +44,12 @@ export function FiringForm({ initial, allowCopy, submitLabel, onSubmit }: Props)
   const [notes, setNotes] = useState(initial?.notes ?? '');
   const [picking, setPicking] = useState(false);
 
-  const parsed = rows.map(parseSegmentInput);
+  const snapshot = JSON.stringify([date, kiln, name, unit, rows, notes]);
+  const [initialSnapshot] = useState(snapshot);
+  const allowLeave = useDiscardGuard(snapshot !== initialSnapshot);
+
+  // Untouched blank rows are ignored for validation and dropped on save.
+  const parsed = rows.filter((r) => !isBlankSegmentInput(r)).map(parseSegmentInput);
   const dateOk = isRealDate(date);
   const canSave = dateOk && parsed.every((p) => p.ok);
   const earlier = useMemo(() => (picking ? listFirings(sql) : []), [picking, sql]);
@@ -49,7 +57,7 @@ export function FiringForm({ initial, allowCopy, submitLabel, onSubmit }: Props)
   const save = () => {
     if (!canSave) return;
     const segments = parsed.map((p) => (p.ok ? p.segment : null)).filter((s): s is Segment => s !== null);
-    onSubmit({ date, kiln: kiln.trim(), schedule: { name: name.trim(), unit, segments }, notes });
+    onSubmit({ date, kiln: kiln.trim(), schedule: { name: name.trim(), unit, segments }, notes }, allowLeave);
   };
 
   return (
@@ -121,7 +129,8 @@ export function FiringForm({ initial, allowCopy, submitLabel, onSubmit }: Props)
         firings={earlier}
         onClose={() => setPicking(false)}
         onPick={(f) => {
-          const s = copyScheduleFrom(sql, f.id);
+          let s: ReturnType<typeof copyScheduleFrom> | undefined;
+          if (!attempt(() => { s = copyScheduleFrom(sql, f.id); }) || !s) return;
           setName(s.name);
           setUnit(s.unit);
           setRows(s.segments.map(formatSegment));

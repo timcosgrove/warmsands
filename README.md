@@ -25,7 +25,7 @@ Builds are local Xcode release builds signed with a free Apple ID. No paid devel
 ### Install
 
 1. Connect the iPhone to the Mac by USB and unlock it (tap Trust if asked).
-2. On the iPhone, enable Developer Mode: Settings > Privacy & Security > Developer Mode, then restart when prompted.
+2. On the iPhone, enable Developer Mode: Settings > Privacy & Security > Developer Mode, then restart when prompted. The Developer Mode toggle usually appears only after the iPhone has been connected to Xcode once (Xcode > Window > Devices and Simulators).
 3. Run `npx expo run:ios --configuration Release --device` and choose your iPhone. If Xcode complains about signing, open `ios/warmsands.xcworkspace` once, pick your Apple ID team under Signing & Capabilities, then rerun the command.
 4. On the iPhone, trust the developer profile: Settings > General > VPN & Device Management > your Apple ID > Trust.
 
