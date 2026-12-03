@@ -38,6 +38,11 @@ export function parseSegmentInput(input: SegmentInput): ParseResult {
   return { ok: true, segment: { rate, target, holdMinutes } };
 }
 
+/** True when the user never typed anything in the row; such rows are ignored and dropped on save. */
+export function isBlankSegmentInput(input: SegmentInput): boolean {
+  return input.rate.trim() === '' && input.target.trim() === '' && input.hold.trim() === '';
+}
+
 export function formatHold(minutes: number): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;

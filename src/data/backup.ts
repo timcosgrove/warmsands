@@ -168,6 +168,12 @@ function validate(data: unknown): ExportFile {
   return { format: 'warmsands-export', version: 1, exportedAt, firings, pieces, loadEntries };
 }
 
+/** Validates like importAll but writes nothing; used to confirm before replacing data. */
+export function previewImport(data: unknown): { exportedAt: string; firingCount: number; pieceCount: number } {
+  const file = validate(data);
+  return { exportedAt: file.exportedAt, firingCount: file.firings.length, pieceCount: file.pieces.length };
+}
+
 /** Validates the whole file first, then replaces all data in one transaction. */
 export function importAll(sql: Sql, data: unknown): void {
   const file = validate(data);

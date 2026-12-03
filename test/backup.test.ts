@@ -5,7 +5,7 @@ import type { Sql } from '../src/data/sql';
 import { createFiring, linkFirings, listFirings, listRelatedFirings } from '../src/data/firings';
 import { createPieceInFiring, addPieceToFiring, getPieceHistory, listPieces } from '../src/data/pieces';
 import { getMeta, markChanged, markExported } from '../src/data/meta';
-import { buildExport, importAll, shouldRemindExport, InvalidExportError } from '../src/data/backup';
+import { buildExport, importAll, previewImport, shouldRemindExport, InvalidExportError } from '../src/data/backup';
 
 const schedule = {
   name: 'Full fuse',
@@ -142,5 +142,21 @@ describe('backup', () => {
     expect(shouldRemindExport({ lastChangedAt: day(1), lastExportedAt: day(8) }, now)).toBe(true);
     expect(shouldRemindExport({ lastChangedAt: day(1), lastExportedAt: day(6) }, now)).toBe(false);
     expect(shouldRemindExport({ lastChangedAt: day(9), lastExportedAt: day(8) }, now)).toBe(false);
+  });
+});
+
+describe('previewImport', () => {
+  test('reports date and counts for a valid file without writing', () => {
+    const src = fresh();
+    fixture(src);
+    const data = buildExport(src, new Date('2026-11-20T10:00:00Z'));
+    const dest = fresh();
+    expect(previewImport(data)).toEqual({ exportedAt: '2026-11-20T10:00:00.000Z', firingCount: 2, pieceCount: 1 });
+    expect(listFirings(dest)).toHaveLength(0);
+  });
+
+  test('throws InvalidExportError for a malformed file', () => {
+    expect(() => previewImport({ format: 'nope' })).toThrow(InvalidExportError);
+    expect(() => previewImport(null)).toThrow(InvalidExportError);
   });
 });

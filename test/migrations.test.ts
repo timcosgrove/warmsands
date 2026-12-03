@@ -44,4 +44,11 @@ describe('migrations', () => {
     expect(() => sql.run('INSERT INTO firing_link (a_id, b_id) VALUES (2, 1)')).toThrow();
     expect(() => sql.run('INSERT INTO firing_link (a_id, b_id) VALUES (1, 2)')).not.toThrow();
   });
+
+  test('foreign keys are enforced again after migrate', () => {
+    const sql = openTestSql();
+    migrate(sql);
+    expect(sql.get<{ foreign_keys: number }>('PRAGMA foreign_keys')?.foreign_keys).toBe(1);
+    expect(() => sql.run('INSERT INTO load_entry (piece_id, firing_id) VALUES (99, 99)')).toThrow();
+  });
 });

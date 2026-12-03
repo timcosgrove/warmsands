@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { parseSegmentInput, formatSegment, formatHold } from '../src/data/schedule';
+import { parseSegmentInput, formatSegment, formatHold, isBlankSegmentInput } from '../src/data/schedule';
 import type { Segment } from '../src/data/types';
 
 describe('parseSegmentInput', () => {
@@ -62,5 +62,13 @@ describe('formatHold', () => {
     expect(formatHold(0)).toBe('0:00');
     expect(formatHold(90)).toBe('1:30');
     expect(formatHold(605)).toBe('10:05');
+  });
+});
+
+describe('isBlankSegmentInput', () => {
+  it('is true only when rate, target and hold are all blank', () => {
+    expect(isBlankSegmentInput({ rate: '', target: ' ', hold: '' })).toBe(true);
+    expect(isBlankSegmentInput({ rate: '', target: '', hold: '0' })).toBe(false);
+    expect(isBlankSegmentInput({ rate: '300', target: '', hold: '' })).toBe(false);
   });
 });

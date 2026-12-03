@@ -43,14 +43,25 @@ const migrations: Array<(sql: Sql) => void> = [
 
 export const SCHEMA_VERSION = migrations.length;
 
-/** Applies pending migrations in order. Idempotent; tracks progress in PRAGMA user_version. */
+/**
+ * Applies pending migrations in order. Idempotent; tracks progress in PRAGMA user_version.
+ * Foreign keys are switched off for the run (the pragma is a no-op inside a transaction) so a
+ * table rebuild cannot cascade-delete rows; integrity is checked before commit and enforcement is restored.
+ */
 export function migrate(sql: Sql): void {
   const current = sql.get<{ user_version: number }>('PRAGMA user_version')?.user_version ?? 0;
   if (current >= SCHEMA_VERSION) return;
-  sql.transaction(() => {
-    for (let v = current; v < SCHEMA_VERSION; v++) {
-      migrations[v](sql);
-      sql.exec(`PRAGMA user_version = ${v + 1}`);
-    }
-  });
+  sql.exec('PRAGMA foreign_keys = OFF');
+  try {
+    sql.transaction(() => {
+      for (let v = current; v < SCHEMA_VERSION; v++) {
+        migrations[v](sql);
+        sql.exec(`PRAGMA user_version = ${v + 1}`);
+      }
+      const bad = sql.all<unknown>('PRAGMA foreign_key_check');
+      if (bad.length > 0) throw new Error(`Migration left ${bad.length} foreign key violation(s)`);
+    });
+  } finally {
+    sql.exec('PRAGMA foreign_keys = ON');
+  }
 }
