@@ -30,7 +30,8 @@ interface FiringRow {
   notes: string;
 }
 
-export function exportAll(sql: Sql, now: Date = new Date()): ExportFile {
+/** Pure: builds the export file without recording an export. The caller marks it exported once the file is safely written and shared. */
+export function buildExport(sql: Sql, now: Date = new Date()): ExportFile {
   const links = sql.all<{ a_id: number; b_id: number }>('SELECT a_id, b_id FROM firing_link');
   const related = new Map<number, number[]>();
   for (const l of links) {
@@ -63,7 +64,6 @@ export function exportAll(sql: Sql, now: Date = new Date()): ExportFile {
        FROM load_entry ORDER BY id`,
     ),
   };
-  markExported(sql, now);
   return file;
 }
 

@@ -3,8 +3,8 @@ import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
-import { exportAll, importAll } from '../../src/data/backup';
-import { getMeta } from '../../src/data/meta';
+import { buildExport, importAll } from '../../src/data/backup';
+import { getMeta, markExported } from '../../src/data/meta';
 import { useData } from '../../src/ui/DataProvider';
 import { common } from '../../src/ui/theme';
 
@@ -22,18 +22,20 @@ export default function BackupScreen() {
   async function onExport() {
     try {
       const now = new Date();
-      const data = exportAll(sql, now);
+      const data = buildExport(sql, now);
       const name = `warmsands-${now.toISOString().slice(0, 10)}.json`;
       // Temporary share copy in the cache directory; not the database.
       const file = new File(Paths.cache, name);
       file.create({ overwrite: true });
       file.write(JSON.stringify(data));
-      changed(); // exportAll recorded the export time
       await Sharing.shareAsync(file.uri, {
         mimeType: 'application/json',
         UTI: 'public.json',
         dialogTitle: 'Export Warmsands data',
       });
+      // Only now does a backup exist; record it.
+      markExported(sql, now);
+      changed();
     } catch (e) {
       Alert.alert('Export failed', describeError(e));
     }

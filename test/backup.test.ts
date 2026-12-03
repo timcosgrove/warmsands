@@ -5,7 +5,7 @@ import type { Sql } from '../src/data/sql';
 import { createFiring, linkFirings, listFirings, listRelatedFirings } from '../src/data/firings';
 import { createPieceInFiring, addPieceToFiring, getPieceHistory, listPieces } from '../src/data/pieces';
 import { getMeta, markChanged, markExported } from '../src/data/meta';
-import { exportAll, importAll, shouldRemindExport, InvalidExportError } from '../src/data/backup';
+import { buildExport, importAll, shouldRemindExport, InvalidExportError } from '../src/data/backup';
 
 const schedule = {
   name: 'Full fuse',
@@ -43,7 +43,7 @@ describe('backup', () => {
     const src = fresh();
     const ids = fixture(src);
     const dst = fresh();
-    importAll(dst, JSON.parse(JSON.stringify(exportAll(src))));
+    importAll(dst, JSON.parse(JSON.stringify(buildExport(src))));
     expect(snapshot(dst, ids)).toEqual(snapshot(src, ids));
     expect(snapshot(dst, ids).related).toHaveLength(1);
   });
@@ -54,7 +54,7 @@ describe('backup', () => {
     const dst = fresh();
     createFiring(dst, { date: '2020-01-01', kiln: 'X', schedule, notes: '' });
     createPieceInFiring(dst, 1, { description: 'old', glass: [] }, { mold: '', goal: '', results: '' });
-    importAll(dst, JSON.parse(JSON.stringify(exportAll(src))));
+    importAll(dst, JSON.parse(JSON.stringify(buildExport(src))));
     expect(snapshot(dst, ids)).toEqual(snapshot(src, ids));
     expect(listFirings(dst)).toHaveLength(2);
   });
@@ -62,7 +62,7 @@ describe('backup', () => {
   test('import of malformed file leaves data unchanged', () => {
     const src = fresh();
     fixture(src);
-    const good = JSON.parse(JSON.stringify(exportAll(src)));
+    const good = JSON.parse(JSON.stringify(buildExport(src)));
     const withBad = (mut: (d: any) => void) => {
       const d = JSON.parse(JSON.stringify(good));
       mut(d);
@@ -106,26 +106,26 @@ describe('backup', () => {
     const dst = fresh();
     const ids = fixture(dst);
     const before = snapshot(dst, ids);
-    const good = JSON.parse(JSON.stringify(exportAll(src)));
+    const good = JSON.parse(JSON.stringify(buildExport(src)));
     good.firings[0].date = null;
     expect(() => importAll(dst, good)).toThrow(InvalidExportError);
     expect(snapshot(dst, ids)).toEqual(before);
   });
 
-  test('exportAll sets lastExportedAt', () => {
+  test('buildExport does not set lastExportedAt', () => {
     const s = fresh();
     fixture(s);
     const now = new Date('2026-12-01T10:00:00Z');
-    const file = exportAll(s, now);
+    const file = buildExport(s, now);
     expect(file.exportedAt).toBe(now.toISOString());
-    expect(getMeta(s).lastExportedAt).toBe(now.toISOString());
+    expect(getMeta(s).lastExportedAt).toBeNull();
   });
 
   test('importing an 8-day-old file does not trigger the reminder', () => {
     const src = fresh();
     fixture(src);
     const now = new Date('2026-12-10T00:00:00Z');
-    const file = JSON.parse(JSON.stringify(exportAll(src, new Date('2026-12-02T00:00:00Z'))));
+    const file = JSON.parse(JSON.stringify(buildExport(src, new Date('2026-12-02T00:00:00Z'))));
     const dst = fresh();
     importAll(dst, file);
     const meta = getMeta(dst);
