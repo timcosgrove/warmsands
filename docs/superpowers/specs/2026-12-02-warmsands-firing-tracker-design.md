@@ -260,6 +260,11 @@ deleted, after a confirmation that says what else will go.
   This brings in real access control.
 - Possibly a fully native iPhone client of that API.
 - Planning pieces before their first firing.
+- Leaving a form with unsaved edits discards them and shows a brief "Edits
+  discarded" notice (owner's choice after testing, 2026-12-02). Possible
+  follow-up: an Undo action on that notice.
+- Revisit the visual design and UI. The owner dislikes the current look; no
+  specifics yet.
 - Estimated firing length or finish time from the schedule. Left out because
   AFAP segments and cooling depend on the kiln and the temperatures involved.
 - Schedule editing: insert a segment between existing ones, and reorder
