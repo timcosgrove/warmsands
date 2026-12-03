@@ -3,7 +3,7 @@ import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
-import { buildExport, importAll } from '../../src/data/backup';
+import { buildExport, importAll, previewImport } from '../../src/data/backup';
 import { getMeta, markExported } from '../../src/data/meta';
 import { useData } from '../../src/ui/DataProvider';
 import { common } from '../../src/ui/theme';
@@ -45,7 +45,7 @@ export default function BackupScreen() {
     let text: string;
     try {
       const picked = await DocumentPicker.getDocumentAsync({
-        type: 'application/json',
+        type: '*/*', // importAll validates; a backup that lost its JSON type in transit must still be selectable
         copyToCacheDirectory: true,
       });
       if (picked.canceled) return;
@@ -61,7 +61,22 @@ export default function BackupScreen() {
       Alert.alert('Import failed', 'This file is not valid JSON. Nothing was changed.');
       return;
     }
-    Alert.alert('Replace all data with this file?', 'All current firings, pieces and load entries will be replaced.', [
+    let preview: ReturnType<typeof previewImport>;
+    try {
+      preview = previewImport(parsed);
+    } catch (e) {
+      Alert.alert('Import failed', `${describeError(e)}\n\nNothing was changed.`);
+      return;
+    }
+    const meta = getMeta(sql);
+    const unexported =
+      meta.lastChangedAt !== null && (meta.lastExportedAt === null || meta.lastChangedAt > meta.lastExportedAt);
+    const { firingCount: fc, pieceCount: pc } = preview;
+    const message =
+      `Replace all data with the backup from ${preview.exportedAt.slice(0, 10)} ` +
+      `(${fc} ${fc === 1 ? 'firing' : 'firings'}, ${pc} ${pc === 1 ? 'piece' : 'pieces'})? This can't be undone.` +
+      (unexported ? "\n\nYou have changes that haven't been exported." : '');
+    Alert.alert('Replace all data?', message, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Replace',
@@ -87,7 +102,7 @@ export default function BackupScreen() {
       </Text>
       <View style={common.card}>
         <Text style={common.label}>Last exported</Text>
-        <Text style={common.body}>Last exported: {lastExported}</Text>
+        <Text style={common.body}>{lastExported}</Text>
       </View>
       <Pressable style={common.button} onPress={onExport} accessibilityRole="button">
         <Text style={common.buttonText}>Export</Text>
