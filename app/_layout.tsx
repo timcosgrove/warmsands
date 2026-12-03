@@ -11,6 +11,9 @@ export default function RootLayout() {
         <Stack.Screen name="firing/new" options={{ title: 'New firing' }} />
         <Stack.Screen name="firing/[id]/index" options={{ title: 'Firing' }} />
         <Stack.Screen name="firing/[id]/edit" options={{ title: 'Edit firing' }} />
+        <Stack.Screen name="firing/[id]/add-piece" options={{ title: 'Add piece' }} />
+        <Stack.Screen name="load-entry/[id]" options={{ title: 'Load entry' }} />
+        <Stack.Screen name="piece/[id]" options={{ title: 'Piece' }} />
       </Stack>
     </DataProvider>
   );
