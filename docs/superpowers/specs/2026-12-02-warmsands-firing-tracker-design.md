@@ -257,6 +257,8 @@ deleted, after a confirmation that says what else will go.
   This brings in real access control.
 - Possibly a fully native iPhone client of that API.
 - Planning pieces before their first firing.
+- Schedule editing: insert a segment between existing ones, and reorder
+  segments. In v1, segments can only be added at the end or removed.
 - Photos (confirmed as wanted, in a later iteration).
 
 ## Left to the builder
