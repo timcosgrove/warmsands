@@ -62,7 +62,7 @@ export function FiringForm({ initial, allowCopy, submitLabel, onSubmit }: Props)
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView style={common.screen} contentContainerStyle={common.content} keyboardShouldPersistTaps="handled">
+      <ScrollView contentInsetAdjustmentBehavior="automatic" style={common.screen} contentContainerStyle={common.content} keyboardShouldPersistTaps="handled">
         <View>
           <Text style={common.label}>Date (YYYY-MM-DD)</Text>
           <TextInput

@@ -95,7 +95,7 @@ export default function BackupScreen() {
   }
 
   return (
-    <ScrollView style={common.screen} contentContainerStyle={common.content}>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" style={common.screen} contentContainerStyle={common.content}>
       <Text style={common.heading}>Backup</Text>
       <Text style={common.muted}>
         Your data lives only on this phone. Export regularly and save the file somewhere safe, such as Files or iCloud Drive.

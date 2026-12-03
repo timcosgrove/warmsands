@@ -61,7 +61,7 @@ export default function PieceScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView style={common.screen} contentContainerStyle={common.content} keyboardShouldPersistTaps="handled">
+      <ScrollView contentInsetAdjustmentBehavior="automatic" style={common.screen} contentContainerStyle={common.content} keyboardShouldPersistTaps="handled">
         <View>
           <Text style={common.label}>Description</Text>
           <TextInput style={common.input} value={description} onChangeText={setDescription} />

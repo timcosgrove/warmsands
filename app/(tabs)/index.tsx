@@ -23,6 +23,7 @@ export default function FiringsScreen() {
   return (
     <View style={common.screen}>
       <FlatList
+        contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={common.content}
         data={firings}
         keyExtractor={(f) => String(f.id)}

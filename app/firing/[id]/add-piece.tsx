@@ -49,7 +49,7 @@ export default function AddPieceScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView style={common.screen} contentContainerStyle={common.content} keyboardShouldPersistTaps="handled">
+      <ScrollView contentInsetAdjustmentBehavior="automatic" style={common.screen} contentContainerStyle={common.content} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {(['existing', 'new'] as const).map((m) => (
             <Pressable

@@ -55,7 +55,7 @@ export default function LoadEntryScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView style={common.screen} contentContainerStyle={common.content} keyboardShouldPersistTaps="handled">
+      <ScrollView contentInsetAdjustmentBehavior="automatic" style={common.screen} contentContainerStyle={common.content} keyboardShouldPersistTaps="handled">
         <Text style={common.heading}>{piece?.description || 'Untitled piece'}</Text>
         <View>
           <Text style={common.label}>Mold</Text>

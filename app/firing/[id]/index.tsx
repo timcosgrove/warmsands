@@ -71,7 +71,7 @@ export default function FiringScreen() {
   };
 
   return (
-    <ScrollView style={common.screen} contentContainerStyle={common.content}>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" style={common.screen} contentContainerStyle={common.content}>
       <View style={common.card}>
         <Text style={common.heading}>{firing.schedule.name || 'Untitled schedule'}</Text>
         <Text style={common.body}>{firing.date}</Text>

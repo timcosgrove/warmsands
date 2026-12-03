@@ -6,8 +6,8 @@ export default function RootLayout() {
   return (
     <DataProvider>
       <StatusBar style="auto" />
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack screenOptions={{ headerBackTitle: 'Firings' }}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Firings' }} />
         <Stack.Screen name="firing/new" options={{ title: 'New firing' }} />
         <Stack.Screen name="firing/[id]/index" options={{ title: 'Firing' }} />
         <Stack.Screen name="firing/[id]/edit" options={{ title: 'Edit firing' }} />

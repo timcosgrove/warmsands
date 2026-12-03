@@ -11,6 +11,7 @@ export default function PiecesScreen() {
   const pieces = useMemo(() => listPieces(sql), [sql, version]);
   return (
     <FlatList
+      contentInsetAdjustmentBehavior="automatic"
       style={common.screen}
       contentContainerStyle={common.content}
       data={pieces}
