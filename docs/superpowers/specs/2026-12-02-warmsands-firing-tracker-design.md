@@ -107,6 +107,9 @@ A single artwork, across its whole life.
 One run of the kiln.
 
 - **Date**
+- **Start time:** optional, `HH:MM` (24-hour). It records when the firing
+  started and is used for nothing else. The form has a "Now" button. Added
+  after v1 testing (2026-12-02); existing firings have none.
 - **Kiln:** free text.
 - **Schedule:**
   - **Name:** free text, such as "full fuse", "slump" or "contour fuse".
@@ -257,6 +260,8 @@ deleted, after a confirmation that says what else will go.
   This brings in real access control.
 - Possibly a fully native iPhone client of that API.
 - Planning pieces before their first firing.
+- Estimated firing length or finish time from the schedule. Left out because
+  AFAP segments and cooling depend on the kiln and the temperatures involved.
 - Schedule editing: insert a segment between existing ones, and reorder
   segments. In v1, segments can only be added at the end or removed.
 - Photos (confirmed as wanted, in a later iteration).
