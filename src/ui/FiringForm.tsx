@@ -1,0 +1,133 @@
+import { useMemo, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import type { FiringInput } from '../data/firings';
+import { copyScheduleFrom, listFirings } from '../data/firings';
+import { formatSegment, parseSegmentInput, type SegmentInput } from '../data/schedule';
+import type { Segment, Unit } from '../data/types';
+import { useData } from './DataProvider';
+import { FiringPicker } from './FiringPicker';
+import { SegmentEditor } from './SegmentEditor';
+import { colors, common } from './theme';
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+export function todayIso(now: Date = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+}
+
+function isRealDate(s: string): boolean {
+  if (!ISO_DATE.test(s)) return false;
+  const [y, m, d] = s.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+}
+
+interface Props {
+  initial?: FiringInput;
+  /** Offers "Copy schedule from earlier firing" (new firings only). */
+  allowCopy?: boolean;
+  submitLabel: string;
+  onSubmit(input: FiringInput): void;
+}
+
+export function FiringForm({ initial, allowCopy, submitLabel, onSubmit }: Props) {
+  const { sql } = useData();
+  const [date, setDate] = useState(initial?.date ?? todayIso());
+  const [kiln, setKiln] = useState(initial?.kiln ?? '');
+  const [name, setName] = useState(initial?.schedule.name ?? '');
+  const [unit, setUnit] = useState<Unit>(initial?.schedule.unit ?? 'F');
+  const [rows, setRows] = useState<SegmentInput[]>(() => (initial?.schedule.segments ?? []).map(formatSegment));
+  const [notes, setNotes] = useState(initial?.notes ?? '');
+  const [picking, setPicking] = useState(false);
+
+  const parsed = rows.map(parseSegmentInput);
+  const dateOk = isRealDate(date);
+  const canSave = dateOk && parsed.every((p) => p.ok);
+  const earlier = useMemo(() => (picking ? listFirings(sql) : []), [picking, sql]);
+
+  const save = () => {
+    if (!canSave) return;
+    const segments = parsed.map((p) => (p.ok ? p.segment : null)).filter((s): s is Segment => s !== null);
+    onSubmit({ date, kiln: kiln.trim(), schedule: { name: name.trim(), unit, segments }, notes });
+  };
+
+  return (
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView style={common.screen} contentContainerStyle={common.content} keyboardShouldPersistTaps="handled">
+        <View>
+          <Text style={common.label}>Date (YYYY-MM-DD)</Text>
+          <TextInput
+            style={[common.input, !dateOk ? common.inputError : null]}
+            value={date}
+            onChangeText={setDate}
+            keyboardType="numbers-and-punctuation"
+            autoCorrect={false}
+          />
+          {!dateOk ? <Text style={common.error}>Enter a date like 2026-11-01</Text> : null}
+        </View>
+        <View>
+          <Text style={common.label}>Kiln</Text>
+          <TextInput style={common.input} value={kiln} onChangeText={setKiln} placeholder="Kiln" />
+        </View>
+
+        {allowCopy ? (
+          <Pressable style={common.buttonSecondary} onPress={() => setPicking(true)}>
+            <Text style={common.buttonSecondaryText}>Copy schedule from earlier firing</Text>
+          </Pressable>
+        ) : null}
+
+        <View>
+          <Text style={common.label}>Schedule name</Text>
+          <TextInput style={common.input} value={name} onChangeText={setName} placeholder="e.g. Full fuse" />
+        </View>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {(['F', 'C'] as Unit[]).map((u) => (
+            <Pressable
+              key={u}
+              style={[
+                common.buttonSecondary,
+                { flex: 1 },
+                unit === u ? { backgroundColor: colors.accent } : null,
+              ]}
+              onPress={() => setUnit(u)}
+              accessibilityState={{ selected: unit === u }}
+            >
+              <Text style={unit === u ? common.buttonText : common.buttonSecondaryText}>°{u}</Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <SegmentEditor rows={rows} unit={unit} onChange={setRows} />
+
+        <View>
+          <Text style={common.label}>Notes</Text>
+          <TextInput
+            style={[common.input, { minHeight: 90, textAlignVertical: 'top' }]}
+            value={notes}
+            onChangeText={setNotes}
+            multiline
+          />
+        </View>
+
+        <Pressable style={[common.button, !canSave ? common.disabled : null]} disabled={!canSave} onPress={save}>
+          <Text style={common.buttonText}>{submitLabel}</Text>
+        </Pressable>
+      </ScrollView>
+
+      <FiringPicker
+        visible={picking}
+        title="Copy schedule from"
+        firings={earlier}
+        onClose={() => setPicking(false)}
+        onPick={(f) => {
+          const s = copyScheduleFrom(sql, f.id);
+          setName(s.name);
+          setUnit(s.unit);
+          setRows(s.segments.map(formatSegment));
+          setPicking(false);
+        }}
+      />
+    </KeyboardAvoidingView>
+  );
+}
